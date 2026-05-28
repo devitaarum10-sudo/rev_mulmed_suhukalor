@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="id" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Laboratorium Kalor Digital</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+        body {
+          box-sizing: border-box;
+        }
+        @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap');
+        
+        * {
+            font-family: 'Quicksand', sans-serif;
+        }
+
+        .active-btn { 
+            transform: scale(1.05);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+        }
+
+        @keyframes flame-flicker {
+            0%, 100% { transform: translateX(-50%) translateY(0) scale(1); opacity: 0.9; }
+            25% { transform: translateX(-50%) translateY(-3px) scale(1.1, 0.95); opacity: 1; }
+            50% { transform: translateX(-50%) translateY(-5px) scale(1.15, 0.9); opacity: 0.95; }
+            75% { transform: translateX(-50%) translateY(-2px) scale(1.05, 1); opacity: 0.85; }
+        }
+        
+        .flame-low { animation: flame-flicker 1.2s infinite ease-in-out; }
+        .flame-medium { animation: flame-flicker 0.7s infinite ease-in-out; }
+        .flame-high { animation: flame-flicker 0.4s infinite ease-in-out; }
+
+        @keyframes bubble-rise {
+            0% { transform: translateY(0) scale(0); opacity: 0; }
+            20% { opacity: 0.6; }
+            100% { transform: translateY(-100px) scale(1); opacity: 0; }
+        }
+        .bubble { animation: bubble-rise 1.5s infinite ease-in; }
+
+        @keyframes smoke-rise {
+            0% { transform: translateY(0) translateX(0) scale(0.8); opacity: 0; }
+            50% { transform: translateY(-40px) translateX(5px) scale(1.2); opacity: 0.4; }
+            100% { transform: translateY(-80px) translateX(-5px) scale(1.5); opacity: 0; }
+        }
+        .smoke { animation: smoke-rise 2s infinite ease-out; }
+
+        @keyframes glow-pulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(239, 68, 68, 0.3); }
+            50% { box-shadow: 0 0 40px rgba(239, 68, 68, 0.6); }
+        }
+        .heating-glow { animation: glow-pulse 1.5s infinite; }
+
+        .thermometer-mercury { transition: height 0.2s linear; }
+        .object-transition { transition: fill 0.5s ease, stroke 0.5s ease; }
+    </style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full bg-gradient-to-br from-slate-50 to-blue-50">
+  <div class="h-full w-full overflow-auto">
+   <div class="max-w-7xl mx-auto p-4 md:p-8">
+    <header class="text-center mb-8">
+     <h1 id="main-title" class="text-4xl md:text-5xl font-bold text-slate-800 mb-2">Simulasi Suhu dan Kalor</h1>
+     <p id="subtitle" class="text-slate-600 text-lg">Mempelajari Hubungan Energi Kalor terhadap Perubahan Suhu</p>
+    </header>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+     <div class="space-y-6">
+      <div class="bg-white p-6 rounded-3xl shadow-xl border border-slate-200">
+       <h2 id="config-label" class="font-bold text-slate-700 mb-4 uppercase text-xs tracking-widest">⚙️ Konfigurasi</h2>
+       <div class="mb-6"><label id="material-label" class="text-xs font-black text-slate-500 block mb-3 uppercase">Pilih Material</label>
+        <div class="grid grid-cols-2 gap-2">
+         <button onclick="selectMaterial('logam')" id="btn-logam" class="mat-btn p-3 rounded-2xl border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 text-sm font-bold transition-all">🔩 Logam</button> 
+         <button onclick="selectMaterial('air')" id="btn-air" class="mat-btn p-3 rounded-2xl border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 text-sm font-bold transition-all">💧 Air</button> 
+         <button onclick="selectMaterial('minyak')" id="btn-minyak" class="mat-btn p-3 rounded-2xl border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 text-sm font-bold transition-all">🧴 Minyak</button> 
+         <button onclick="selectMaterial('kayu')" id="btn-kayu" class="mat-btn p-3 rounded-2xl border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 text-sm font-bold transition-all">🪵 Kayu</button> 
+         <button onclick="selectMaterial('pasir')" id="btn-pasir" class="mat-btn p-3 rounded-2xl border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 text-sm font-bold transition-all">⏳ Pasir</button> 
+         <button onclick="selectMaterial('kaca')" id="btn-kaca" class="mat-btn p-3 rounded-2xl border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 text-sm font-bold transition-all">💎 Kaca</button>
+        </div>
+       </div>
+       <div class="mb-6"><label id="intensity-label" class="text-xs font-black text-slate-500 block mb-3 uppercase">Intensitas Api (Laju Q)</label>
+        <div class="space-y-2">
+         <button onclick="setPower('rendah')" id="p-rendah" class="pow-btn w-full p-3 rounded-xl border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 text-sm font-bold text-left px-4 transition-all">🔥 Rendah (150 J/s)</button> 
+         <button onclick="setPower('sedang')" id="p-sedang" class="pow-btn w-full p-3 rounded-xl border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 text-sm font-bold text-left px-4 transition-all">🔥🔥 Sedang (400 J/s)</button> 
+         <button onclick="setPower('tinggi')" id="p-tinggi" class="pow-btn w-full p-3 rounded-xl border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 text-sm font-bold text-left px-4 transition-all">🔥🔥🔥 Tinggi (800 J/s)</button>
+        </div>
+       </div>
+       <div class="flex gap-2">
+        <button onclick="startHeating()" id="start-btn" class="flex-1 bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white font-bold py-3 rounded-xl transition-all shadow-lg"> ▶️ Mulai </button> 
+        <button onclick="stopHeating()" id="stop-btn" class="flex-1 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white font-bold py-3 rounded-xl transition-all shadow-lg" disabled> ⏸️ Berhenti </button>
+       </div>
+       <button onclick="resetSimulation()" class="w-full mt-2 bg-gradient-to-r from-slate-500 to-slate-600 hover:from-slate-600 hover:to-slate-700 text-white font-bold py-3 rounded-xl transition-all shadow-lg"> 🔄 Reset </button>
+      </div>
+      <div class="bg-white p-6 rounded-3xl shadow-xl border border-slate-200">
+       <h3 class="font-bold text-slate-700 mb-3 uppercase text-xs tracking-widest">📋 Info Material</h3>
+       <div id="material-info" class="text-sm space-y-2 text-slate-600">
+        <p class="font-semibold text-slate-700">Pilih material terlebih dahulu</p>
+       </div>
+      </div>
+     </div>
+     
+     <div class="lg:col-span-2 space-y-6">
+      <div class="bg-white p-8 rounded-3xl shadow-xl border border-slate-200 relative overflow-hidden">
+       <div class="flex items-end justify-center gap-8 relative" style="min-height: 360px;">
+        <div class="relative" style="width: 240px; height: 300px;">
+         
+         <div class="absolute -right-16 bottom-0 flex flex-col items-center">
+          <div class="text-xl font-bold text-red-600 mb-1" id="temp-display">25°C</div>
+          <div class="w-7 h-56 bg-slate-200 rounded-full relative border-2 border-slate-300 overflow-hidden">
+           <div id="mercury" class="thermometer-mercury absolute bottom-0 w-full bg-gradient-to-t from-red-600 to-red-400 rounded-full" style="height: 10%;"></div>
+          </div>
+          <div class="w-9 h-9 bg-red-600 rounded-full mt-1 border-2 border-slate-300"></div>
+         </div>
+
+         <div class="w-full h-full flex items-end justify-center relative">
+           <svg id="dynamic-simulation-svg" width="220" height="260" viewbox="0 0 220 260" class="absolute bottom-0 left-0"></svg>
+           
+           <div id="bubbles-container" class="absolute inset-0 pointer-events-none" style="margin-bottom: 25px;"></div>
+         </div>
+
+         <div class="relative w-full z-10" style="margin-top: -4px;">
+          <div class="w-44 h-8 bg-gradient-to-b from-slate-600 to-slate-800 rounded-lg mx-auto shadow-md"></div>
+          <div id="flame-container" class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-full opacity-0 transition-opacity duration-300">
+           <svg width="80" height="60" viewbox="0 0 80 60" class="flame-low">
+             <defs>
+              <lineargradient id="flameGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+               <stop offset="0%" style="stop-color:#FCD34D;stop-opacity:1" />
+               <stop offset="50%" style="stop-color:#F59E0B;stop-opacity:1" />
+               <stop offset="100%" style="stop-color:#EF4444;stop-opacity:1" />
+              </lineargradient>
+             </defs> 
+             <path d="M 40 60 Q 30 50 30 35 Q 30 20 35 10 Q 40 0 40 0 Q 40 0 45 10 Q 50 20 50 35 Q 50 50 40 60 Z" fill="url(#flameGradient)" opacity="0.9" /> 
+             <path d="M 40 50 Q 35 45 35 35 Q 35 25 40 15 Q 45 25 45 35 Q 45 45 40 50 Z" fill="#FEF08A" opacity="0.8" />
+           </svg>
+          </div>
+         </div>
+
+        </div>
+       </div>
+       
+       <div class="mt-6 text-center">
+        <div id="status-indicator" class="inline-block px-6 py-3 rounded-full bg-slate-100 text-slate-600 font-semibold text-sm">
+         ⏹️ Siap untuk memulai
+        </div>
+       </div>
+      </div>
+      
+      <div class="bg-white p-6 rounded-3xl shadow-xl border border-slate-200">
+       <h3 class="font-bold text-slate-700 mb-4 uppercase text-xs tracking-widest">📊 Data Pengukuran</h3>
+       <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-gradient-to-br from-blue-50 to-blue-100 p-4 rounded-2xl border border-blue-200">
+         <div class="text-xs text-blue-600 font-bold mb-1">Waktu</div>
+         <div id="data-time" class="text-2xl font-bold text-blue-800">0 s</div>
+        </div>
+        <div class="bg-gradient-to-br from-orange-50 to-orange-100 p-4 rounded-2xl border border-orange-200">
+         <div class="text-xs text-orange-600 font-bold mb-1">Suhu</div>
+         <div id="data-temp" class="text-2xl font-bold text-orange-800">25°C</div>
+        </div>
+        <div class="bg-gradient-to-br from-red-50 to-red-100 p-4 rounded-2xl border border-red-200">
+         <div class="text-xs text-red-600 font-bold mb-1">Kalor (Q)</div>
+         <div id="data-heat" class="text-2xl font-bold text-red-800">0 J</div>
+        </div>
+        <div class="bg-gradient-to-br from-purple-50 to-purple-100 p-4 rounded-2xl border border-purple-200">
+         <div class="text-xs text-purple-600 font-bold mb-1">ΔT</div>
+         <div id="data-delta" class="text-2xl font-bold text-purple-800">0°C</div>
+        </div>
+       </div>
+       <div class="mt-6 p-4 bg-slate-50 rounded-2xl border border-slate-200">
+        <div class="text-sm font-semibold text-slate-700 mb-2">Formula: Q = m × c × ΔT</div>
+        <div id="formula-calc" class="text-xs text-slate-600 font-mono">Pilih material dan mulai pemanasan untuk melihat perhitungan</div>
+       </div>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div>
+  
+  <script>
+        const materials = {
+            logam: { name: 'Logam (Aluminium)', c: 900, mass: 0.5, emoji: '🔩' },
+            air: { name: 'Air', c: 4200, mass: 1.0, emoji: '💧' },
+            minyak: { name: 'Minyak', c: 2000, mass: 0.8, emoji: '🧴' },
+            kayu: { name: 'Kayu', c: 1700, mass: 0.3, emoji: '🪵' },
+            pasir: { name: 'Pasir', c: 830, mass: 1.5, emoji: '⏳' },
+            kaca: { name: 'Kaca', c: 840, mass: 2.0, emoji: '💎' }
+        };
+
+        const powerLevels = {
+            rendah: 150,
+            sedang: 400,
+            tinggi: 800
+        };
+
+        let state = {
+            selectedMaterial: null,
+            selectedPower: 'sedang',
+            isHeating: false,
+            temperature: 25,
+            time: 0,
+            totalHeat: 0,
+            intervalId: null
+        };
+
+        const defaultConfig = {
+            main_title: 'Simulasi Suhu dan Kalor',
+            subtitle: 'Mempelajari Hubungan Energi Kalor terhadap Perubahan Suhu',
+            config_label: '⚙️ Konfigurasi',
+            material_label: 'Pilih Material',
+            intensity_label: 'Intensitas Api (Laju Q)',
+            background_color: '#f8fafc',
+            surface_color: '#ffffff',
+            text_color: '#1e293b',
+            primary_action_color: '#22c55e',
+            secondary_action_color: '#3b82f6',
+            font_family: 'Quicksand',
+            font_size: 16
+        };
+
+        async function onConfigChange(config) {
+            const customFont = config.font_family || defaultConfig.font_family;
+            const baseSize = config.font_size || defaultConfig.font_size;
+            const baseFontStack = 'sans-serif';
+
+            const backgroundColor = config.background_color || defaultConfig.background_color;
+            const surfaceColor = config.surface_color || defaultConfig.surface_color;
+            const textColor = config.text_color || defaultConfig.text_color;
+            const primaryActionColor = config.primary_action_color || defaultConfig.primary_action_color;
+            const secondaryActionColor = config.secondary_action_color || defaultConfig.secondary_action_color;
+
+            document.body.style.background = `linear-gradient(to bottom right, ${backgroundColor}, ${backgroundColor}dd)`;
+            
+            const surfaces = document.querySelectorAll('.bg-white');
+            surfaces.forEach(el => el.style.backgroundColor = surfaceColor);
+
+            document.body.style.color = textColor;
+            const textElements = document.querySelectorAll('h1, h2, h3, p, label, button, div');
+            textElements.forEach(el => {
+                if (!el.classList.contains('bg-gradient-to-r') && !el.classList.contains('text-2xl')) {
+                    el.style.color = textColor;
+                }
+            });
+
+            const startBtn = document.getElementById('start-btn');
+            if (startBtn) {
+                startBtn.style.background = `linear-gradient(to right, ${primaryActionColor}, ${primaryActionColor}dd)`;
+            }
+
+            const matButtons = document.querySelectorAll('.mat-btn, .pow-btn');
+            matButtons.forEach(btn => {
+                if (!btn.classList.contains('active-btn')) {
+                    btn.style.borderColor = secondaryActionColor;
+                }
+            });
+
+            document.getElementById('main-title').style.fontFamily = `${customFont}, ${baseFontStack}`;
+            document.getElementById('subtitle').style.fontFamily = `${customFont}, ${baseFontStack}`;
+            document.getElementById('config-label').style.fontFamily = `${customFont}, ${baseFontStack}`;
+            
+            document.getElementById('main-title').style.fontSize = `${baseSize * 2.5}px`;
+            document.getElementById('subtitle').style.fontSize = `${baseSize * 1.125}px`;
+            document.querySelectorAll('h2, h3').forEach(el => el.style.fontSize = `${baseSize}px`);
+            document.querySelectorAll('label').forEach(el => el.style.fontSize = `${baseSize * 0.75}px`);
+            document.querySelectorAll('button').forEach(el => el.style.fontSize = `${baseSize * 0.875}px`);
+
+            document.getElementById('main-title').textContent = config.main_title || defaultConfig.main_title;
+            document.getElementById('subtitle').textContent = config.subtitle || defaultConfig.subtitle;
+            document.getElementById('config-label').textContent = config.config_label || defaultConfig.config_label;
+            document.getElementById('material-label').textContent = config.material_label || defaultConfig.material_label;
+            document.getElementById('intensity-label').textContent = config.intensity_label || defaultConfig.intensity_label;
+        }
+
+        // FUNGSI UTAMA: Menggambar bentuk wadah & objek berdasarkan material yang dipilih
+        function renderMaterialObject() {
+            const svg = document.getElementById('dynamic-simulation-svg');
+            if (!svg || !state.selectedMaterial) return;
+
+            // Interpolasi warna bara merah berdasarkan kenaikan suhu (dari suhu dasar 25°C ke maks 250°C)
+            const factor = Math.min(1, Math.max(0, (state.temperature - 25) / 180));
+            
+            let htmlContent = '';
+
+            switch(state.selectedMaterial) {
+                case 'air':
+                    // Gelas Kimia berisi air jernih kebiruan
+                    htmlContent = `
+                        <path d="M 50 40 L 50 230 Q 50 250 70 250 L 150 250 Q 170 250 170 230 L 170 40 Z" fill="rgba(255, 255, 255, 0.2)" stroke="#64748b" stroke-width="3" />
+                        <ellipse cx="110" cy="40" rx="60" ry="8" fill="rgba(226, 232, 240, 0.4)" stroke="#64748b" stroke-width="2" />
+                        <path d="M 52 100 L 52 230 Q 52 248 70 248 L 150 248 Q 168 248 168 230 L 168 100 Z" fill="#60a5fa" opacity="0.65" class="object-transition" />
+                        <ellipse cx="110" cy="100" rx="58" ry="6" fill="#93c5fd" opacity="0.8" />
+                        <line x1="170" y1="90" x2="180" y2="90" stroke="#94a3b8" stroke-width="2" />
+                        <line x1="170" y1="140" x2="180" y2="140" stroke="#94a3b8" stroke-width="2" />
+                        <line x1="170" y1="190" x2="180" y2="190" stroke="#94a3b8" stroke-width="2" />
+                    `;
+                    break;
+                    
+                case 'minyak':
+                    // Gelas Kimia berisi minyak kekuningan
+                    htmlContent = `
+                        <path d="M 50 40 L 50 230 Q 50 250 70 250 L 150 250 Q 170 250 170 230 L 170 40 Z" fill="rgba(255, 255, 255, 0.2)" stroke="#64748b" stroke-width="3" />
+                        <ellipse cx="110" cy="40" rx="60" ry="8" fill="rgba(226, 232, 240, 0.4)" stroke="#64748b" stroke-width="2" />
+                        <path d="M 52 100 L 52 230 Q 52 248 70 248 L 150 248 Q 168 248 168 230 L 168 100 Z" fill="#fbbf24" opacity="0.7" class="object-transition" />
+                        <ellipse cx="110" cy="100" rx="58" ry="6" fill="#fcd34d" opacity="0.85" />
+                    `;
+                    break;
+
+                case 'logam':
+                    // Balok Logam Aluminium Padat diletakkan langsung di atas tungku kompor
+                    const rMetal = Math.round(156 + (factor * 99)); // Efek memerah saat panas
+                    const gMetal = Math.round(163 - (factor * 113));
+                    const bMetal = Math.round(175 - (factor * 125));
+                    htmlContent = `
+                        <rect x="60" y="140" width="100" height="108" rx="8" fill="rgb(${rMetal},${gMetal},${bMetal})" stroke="#475569" stroke-width="3" class="object-transition" />
+                        <polygon points="60,140 80,120 180,120 160,140" fill="rgb(${Math.round(rMetal*1.1)},${Math.round(gMetal*1.1)},${Math.round(bMetal*1.1)})" stroke="#475569" stroke-width="2" />
+                        <polygon points="160,140 180,120 180,228 160,248" fill="rgb(${Math.round(rMetal*0.8)},${Math.round(gMetal*0.8)},${Math.round(bMetal*0.8)})" stroke="#475569" stroke-width="2" />
+                    `;
+                    break;
+
+                case 'kayu':
+                    // Balok Silinder Kayu Organik
+                    const rWood = Math.round(146 + (factor * 109));
+                    const gWood = Math.round(104 - (factor * 74));
+                    const bWood = Math.round(66 - (factor * 46));
+                    htmlContent = `
+                        <path d="M 65 130 L 65 246 C 65 252, 155 252, 155 246 L 155 130 Z" fill="rgb(${rWood},${gWood},${bWood})" stroke="#451a03" stroke-width="3" class="object-transition" />
+                        <line x1="90" y1="150" x2="90" y2="230" stroke="rgba(0,0,0,0.15)" stroke-width="2" />
+                        <line x1="125" y1="140" x2="125" y2="210" stroke="rgba(0,0,0,0.15)" stroke-width="2" />
+                        <ellipse cx="110" cy="130" rx="45" ry="12" fill="rgb(${Math.round(rWood*1.2)},${Math.round(gWood*1.2)},${Math.round(bWood*1.2)})" stroke="#451a03" stroke-width="2" />
+                        <ellipse cx="110" cy="130" rx="25" ry="6" fill="none" stroke="rgba(0,0,0,0.1)" stroke-width="1.5" />
+                    `;
+                    break;
+
+                case 'pasir':
+                    // Gundukan Pasir berbentuk Kerucut di dalam Cawan Dangkal Laboratorium
+                    htmlContent = `
+                        <path d="M 40 220 C 40 260, 180 260, 180 220 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2" />
+                        <path d="M 45 224 Q 110 110, 175 224 Z" fill="#fcd34d" stroke="#d97706" stroke-width="2" class="object-transition" />
+                        <ellipse cx="110" cy="180" rx="30" ry="20" fill="#f59e0b" opacity="0.3" filter="blur(2px)"/>
+                    `;
+                    break;
+
+                case 'kaca':
+                    // Prisma/Kristal Kaca Bening Segitiga
+                    const rGlass = Math.round(207 + (factor * 48));
+                    const gGlass = Math.round(250 - (factor * 150));
+                    const bGlass = Math.round(254 - (factor * 154));
+                    htmlContent = `
+                        <polygon points="110,90 50,248 170,248" fill="rgba(${rGlass}, ${gGlass}, ${bGlass}, 0.5)" stroke="#0891b2" stroke-width="3" class="object-transition" />
+                        <line x1="110" y1="90" x2="110" y2="248" stroke="rgba(255,255,255,0.7)" stroke-width="2" />
+                        <polygon points="110,90 110,248 170,248" fill="rgba(255,255,255,0.2)" />
+                    `;
+                    break;
+            }
+
+            svg.innerHTML = htmlContent;
+        }
+
+        function selectMaterial(materialKey) {
+            state.selectedMaterial = materialKey;
+            
+            document.querySelectorAll('.mat-btn').forEach(btn => {
+                btn.classList.remove('active-btn');
+                btn.style.backgroundColor = '';
+                btn.style.color = '';
+                btn.style.borderColor = '';
+            });
+            
+            const activeBtn = document.getElementById(`btn-${materialKey}`);
+            if (activeBtn) {
+                activeBtn.classList.add('active-btn');
+                activeBtn.style.backgroundColor = '#2563eb';
+                activeBtn.style.color = 'white';
+                activeBtn.style.borderColor = '#1e40af';
+            }
+
+            const material = materials[materialKey];
+            document.getElementById('material-info').innerHTML = `
+                <p class="flex justify-between"><span class="font-semibold">Nama:</span> <span>${material.emoji} ${material.name}</span></p>
+                <p class="flex justify-between"><span class="font-semibold">Kalor Jenis (c):</span> <span>${material.c} J/kg°C</span></p>
+                <p class="flex justify-between"><span class="font-semibold">Massa (m):</span> <span>${material.mass} kg</span></p>
+            `;
+
+            // Reset partikel & render ulang tipe bentuk objek baru
+            document.getElementById('bubbles-container').innerHTML = '';
+            renderMaterialObject();
+            updateDisplay();
+        }
+
+        function setPower(level) {
+            state.selectedPower = level;
+            
+            document.querySelectorAll('.pow-btn').forEach(btn => {
+                btn.classList.remove('active-btn');
+                btn.style.backgroundColor = '';
+                btn.style.color = '';
+                btn.style.borderColor = '';
+            });
+            
+            const activeBtn = document.getElementById(`p-${level}`);
+            if (activeBtn) {
+                activeBtn.classList.add('active-btn');
+                activeBtn.style.backgroundColor = '#2563eb';
+                activeBtn.style.color = 'white';
+                activeBtn.style.borderColor = '#1e40af';
+            }
+
+            const flame = document.querySelector('#flame-container svg');
+            flame.classList.remove('flame-low', 'flame-medium', 'flame-high');
+            if (level === 'rendah') flame.classList.add('flame-low');
+            else if (level === 'sedang') flame.classList.add('flame-medium');
+            else flame.classList.add('flame-high');
+        }
+
+        function startHeating() {
+            if (!state.selectedMaterial) {
+                showStatus('⚠️ Pilih material terlebih dahulu!', 'bg-yellow-100 text-yellow-700');
+                return;
+            }
+
+            state.isHeating = true;
+            document.getElementById('start-btn').disabled = true;
+            document.getElementById('stop-btn').disabled = false;
+            document.getElementById('flame-container').style.opacity = '1';
+            
+            showStatus('🔥 Sedang memanaskan...', 'bg-red-100 text-red-700 heating-glow');
+
+            // Trigger sistem partikel khusus sesuai wujud zat objek
+            if (['air', 'minyak'].includes(state.selectedMaterial)) {
+                createBubbles();
+            } else if (state.selectedMaterial === 'kayu') {
+                createSmoke();
+            }
+
+            state.intervalId = setInterval(updateSimulation, 100);
+        }
+
+        function stopHeating() {
+            state.isHeating = false;
+            clearInterval(state.intervalId);
+            document.getElementById('start-btn').disabled = false;
+            document.getElementById('stop-btn').disabled = true;
+            document.getElementById('flame-container').style.opacity = '0';
+            document.getElementById('bubbles-container').innerHTML = '';
+            
+            showStatus('⏸️ Pemanasan dihentikan', 'bg-slate-100 text-slate-600');
+        }
+
+        function resetSimulation() {
+            stopHeating();
+            state.temperature = 25;
+            state.time = 0;
+            state.totalHeat = 0;
+            
+            renderMaterialObject();
+            updateDisplay();
+            showStatus('🔄 Simulasi direset', 'bg-slate-100 text-slate-600');
+        }
+
+        function updateSimulation() {
+            if (!state.isHeating) return;
+
+            const material = materials[state.selectedMaterial];
+            const power = powerLevels[state.selectedPower];
+            const dt = 0.1; 
+
+            const dQ = power * dt;
+            state.totalHeat += dQ;
+            state.time += dt;
+
+            const deltaT = state.totalHeat / (material.mass * material.c);
+            state.temperature = 25 + deltaT;
+
+            renderMaterialObject(); // Perbarui rupa warna bara objek seiring meningkatnya suhu
+            updateDisplay();
+        }
+
+        function updateDisplay() {
+            const material = state.selectedMaterial ? materials[state.selectedMaterial] : null;
+            
+            document.getElementById('temp-display').textContent = `${Math.round(state.temperature)}°C`;
+            document.getElementById('data-temp').textContent = `${Math.round(state.temperature)}°C`;
+            
+            const mercuryHeight = Math.min(100, Math.max(10, ((state.temperature - 25) / 150) * 90 + 10));
+            document.getElementById('mercury').style.height = `${mercuryHeight}%`;
+            
+            document.getElementById('data-time').textContent = `${state.time.toFixed(1)} s`;
+            document.getElementById('data-heat').textContent = `${Math.round(state.totalHeat)} J`;
+            document.getElementById('data-delta').textContent = `${Math.round(state.temperature - 25)}°C`;
+
+            if (material) {
+                const power = powerLevels[state.selectedPower];
+                document.getElementById('formula-calc').innerHTML = `
+                    Q = ${material.mass} kg × ${material.c} J/kg°C × ${Math.round(state.temperature - 25)}°C<br>
+                    Q = ${Math.round(state.totalHeat)} J (Daya: ${power} J/s)
+                `;
+            }
+        }
+
+        function showStatus(message, classes) {
+            const indicator = document.getElementById('status-indicator');
+            indicator.textContent = message;
+            indicator.className = `inline-block px-6 py-3 rounded-full font-semibold text-sm ${classes}`;
+        }
+
+        // Efek Partikel 1: Gelembung Mendidih (Zat Cair)
+        function createBubbles() {
+            if (!state.isHeating || !['air', 'minyak'].includes(state.selectedMaterial)) return;
+
+            const container = document.getElementById('bubbles-container');
+            const bubble = document.createElement('div');
+            const size = Math.random() * 6 + 4;
+            const left = Math.random() * 80 + 60; // Disesuaikan posisi area dalam gelas piala
+            
+            bubble.className = 'bubble absolute rounded-full bg-white opacity-70';
+            bubble.style.width = `${size}px`;
+            bubble.style.height = `${size}px`;
+            bubble.style.left = `${left}px`;
+            bubble.style.bottom = '20px';
+            
+            container.appendChild(bubble);
+            setTimeout(() => bubble.remove(), 1500);
+            
+            setTimeout(createBubbles, 250);
+        }
+
+        // Efek Partikel 2: Kepulan Asap Tipis saat Kayu Panas (Zat Padat Organik)
+        function createSmoke() {
+            if (!state.isHeating || state.selectedMaterial !== 'kayu') return;
+
+            const container = document.getElementById('bubbles-container');
+            const smoke = document.createElement('div');
+            const size = Math.random() * 12 + 8;
+            const left = Math.random() * 60 + 70;
+
+            smoke.className = 'smoke absolute rounded-full bg-slate-400 opacity-30 filter blur-sm';
+            smoke.style.width = `${size}px`;
+            smoke.style.height = `${size}px`;
+            smoke.style.left = `${left}px`;
+            smoke.style.bottom = '110px'; // Muncul dari atas permukaan balok kayu
+
+            container.appendChild(smoke);
+            setTimeout(() => smoke.remove(), 2000);
+
+            setTimeout(createSmoke, 400);
+        }
+
+        // Eksekusi Awal Saat Web Dimuat
+        selectMaterial('air');
+        setPower('sedang');
+
+        if (window.elementSdk) {
+            window.elementSdk.init({
+                defaultConfig,
+                onConfigChange,
+                mapToCapabilities: (config) => ({
+                    recolorables: [
+                        { get: () => config.background_color || defaultConfig.background_color, set: (v) => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); } },
+                        { get: () => config.surface_color || defaultConfig.surface_color, set: (v) => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); } },
+                        { get: () => config.text_color || defaultConfig.text_color, set: (v) => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); } },
+                        { get: () => config.primary_action_color || defaultConfig.primary_action_color, set: (v) => { config.primary_action_color = v; window.elementSdk.setConfig({ primary_action_color: v }); } },
+                        { get: () => config.secondary_action_color || defaultConfig.secondary_action_color, set: (v) => { config.secondary_action_color = v; window.elementSdk.setConfig({ secondary_action_color: v }); } }
+                    ],
+                    borderables: [],
+                    fontEditable: { get: () => config.font_family || defaultConfig.font_family, set: (v) => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); } },
+                    fontSizeable: { get: () => config.font_size || defaultConfig.font_size, set: (v) => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); } }
+                }),
+                mapToEditPanelValues: (config) => new Map([
+                    ['main_title', config.main_title || defaultConfig.main_title],
+                    ['subtitle', config.subtitle || defaultConfig.subtitle],
+                    ['config_label', config.config_label || defaultConfig.config_label],
+                    ['material_label', config.material_label || defaultConfig.material_label],
+                    ['intensity_label', config.intensity_label || defaultConfig.intensity_label]
+                ])
+            });
+        }
+  </script>
+ </body>
+</html>
